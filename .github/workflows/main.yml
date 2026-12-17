@@ -1,0 +1,32 @@
+
+name: Inspect Napster Next
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Find project ZIP
+        run: |
+          echo "Finding ZIP files..."
+          find . -maxdepth 3 -type f -name '*.zip' -print
+
+          ZIP=$(find . -maxdepth 3 -type f -name '*.zip' | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: No ZIP file found"
+            exit 1
+          fi
+
+          echo "Found: $ZIP"
+          echo "ZIP CONTENTS:"
+          unzip -l "$ZIP" | head -n 100
