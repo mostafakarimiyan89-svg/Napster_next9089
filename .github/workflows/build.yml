@@ -7,6 +7,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,22 +22,18 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.27.x'
+          go-version: '1.24.x'
 
-      -       - name: Setup Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "
-
-      - name: Install Android NDK
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          packages: 'platform-tools,platforms;android-35,build-tools;35.0.0,ndk;27.2.12479018'
+          accept-android-sdk-licenses: true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -42,26 +41,66 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project ZIP
+        shell: bash
         run: |
-          mkdir source
-          unzip -q NapsterNext-Android-v0.5.0-source.zip -d source
-          PROJECT_DIR=$(dirname "$(find source -name settings.gradle.kts -print -quit)")
+          set -euo pipefail
+
+          ZIP_FILE="NapsterNext-Android-v0.5.0-source.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: Source ZIP not found: $ZIP_FILE"
+            ls -la
+            exit 1
+          fi
+
+          mkdir -p source
+          unzip -q "$ZIP_FILE" -d source
+
+          PROJECT_FILE=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: Gradle settings file not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+          echo "Project directory: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR"
+
       - name: Build Xray engine
+        shell: bash
         run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          set -euo pipefail
+
           cd "$PROJECT_DIR"
+
+          if [ ! -f build_xray_android.sh ]; then
+            echo "ERROR: build_xray_android.sh not found"
+            exit 1
+          fi
+
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+
           chmod +x build_xray_android.sh
           ./build_xray_android.sh
 
       - name: Build APK
+        shell: bash
         run: |
+          set -euo pipefail
+
           cd "$PROJECT_DIR"
-          gradle assembleDebug
+          gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NapsterNext-APK
           path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
+          retention-days: 7
+
+
