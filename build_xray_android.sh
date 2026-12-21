@@ -19,8 +19,7 @@ if [ ! -d "$SRC/.git" ]; then
 fi
 
 # Pin the upstream revision whose gomobile API exposes StartLoop(config, tunFd).
-git -C "$SRC" fetch --depth 1 origin 2588aa7d8eb8
-git -C "$SRC" checkout --detach FETCH_HEAD
+git -C "$SRC" fetch --depth 1 origin main
 
 cd "$SRC"
 gomobile init
