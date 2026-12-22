@@ -50,7 +50,7 @@ jobs:
       - name: Extract app ZIP
         run: |
           mkdir -p app
-          unzip -o app.zip -d .
+          unzip_0 App.zip -d .
           ls -la
           ls -la app
       - name: Build Xray Android AAR
