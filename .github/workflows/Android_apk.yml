@@ -37,12 +37,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      # 5. نصب ابزارهای Android و NDK
-      - name: Install Android SDK packages
+    - name: Install Android SDK packages
         shell: bash
         run: |
           set -e
-          yes | sdkmanager --licenses
+          sdkmanager --licenses </dev/null
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
