@@ -56,13 +56,14 @@ jobs:
           unzip -o app.zip -d .
           test -f app/build.gradle.kts
           echo "App source extracted successfully."
+      
       - name: Build Xray Android AAR
         run: |
           chmod +x ./build_xray_android.sh
           ./build_xray_android.sh
 
       - name: Build Debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon clean assembleDebug
 
       - name: Verify APK
         run: |
