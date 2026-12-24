@@ -56,7 +56,7 @@ jobs:
           ./build_xray_android.sh
 
       - name: Build Debug APK
-        run: gradle --no-daemon clean assembleDebug
+        run: gradle --no-daemon :app:assembleDebug
 
       - name: Verify APK
         run: |
