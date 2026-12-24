@@ -11,34 +11,29 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
-      # 1. دریافت سورس پروژه
       - name: Checkout source
         uses: actions/checkout@v4
 
-      # 2. نصب Java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. نصب Go
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
-      # 4. نصب Android SDK
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-    - name: Install Android SDK packages
-        sdkmanager --licenses </dev/null
+      - name: Install Android SDK packages
+        shell: bash
         run: |
           set -e
           sdkmanager --licenses </dev/null
@@ -46,59 +41,28 @@ jobs:
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
-
+            "ndk;29.0.14206865"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
-      # 6. نصب Gradle
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      # 7. استخراج سورس برنامه
-      - name: Extract app ZIP
-        shell: bash
-        run: |
-          set -e
-          test -f app.zip
-          unzip -o app.zip -d .
-          test -f app/build.gradle.kts
-          echo "Project files found successfully."
-
-      # 8. بررسی نسخه ابزارها
-      - name: Check build environment
-        run: |
-          java -version
-          go version
-          gradle --version
-          echo "Android SDK: $ANDROID_SDK_ROOT"
-          echo "Android NDK: $ANDROID_NDK_HOME"
-
-      # 9. ساخت وابستگی Xray
       - name: Build Xray Android AAR
-        shell: bash
         run: |
-          set -e
           chmod +x ./build_xray_android.sh
-          bash -euxo pipefail ./build_xray_android.sh
+          ./build_xray_android.sh
 
-      # 10. ساخت APK
       - name: Build Debug APK
-        run: |
-          gradle --no-daemon clean assembleDebug
+        run: gradle --no-daemon clean assembleDebug
 
-      # 11. بررسی خروجی APK
       - name: Verify APK
-        shell: bash
         run: |
-          set -e
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK"
-          ls -lh "$APK"
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/*.apk
 
-      # 12. ایجاد فایل قابل دریافت
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
