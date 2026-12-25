@@ -60,39 +60,25 @@ jobs:
       - name: Extract App Source
         shell: bash
         run: |
-          set -u
+          set -euo pipefail
 
-          echo "Checking repository files..."
-          pwd
-          ls -lah
+          ZIP_FILE="app-fixed.zip"
 
-          if [ ! -f app.zip ]; then
-            echo "ERROR: app.zip not found in repository root."
-            echo "Available ZIP files:"
-            find . -maxdepth 3 -type f -iname "*.zip" -print
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: app-fixed.zip not found"
+            ls -lah
             exit 1
           fi
 
-          echo "Extracting app.zip..."
-          mkdir -p extracted
-          unzip -o app.zip -d extracted
+          echo "Extracting $ZIP_FILE..."
+          unzip -o "$ZIP_FILE" -d .
 
-          echo "Searching for Gradle project files..."
-          find extracted -maxdepth 6 -type f \
-            \( -name "settings.gradle.kts" \
-            -o -name "build.gradle.kts" \) -print
-
-          if [ ! -f extracted/app/build.gradle.kts ]; then
-            echo "ERROR: app/build.gradle.kts not found at expected path."
-            echo "Extracted directory structure:"
-            find extracted -maxdepth 5 -type f -print
-            exit 1
-          fi
-
-          cp -a extracted/app ./app
-
+          echo "Checking app module..."
           test -f app/build.gradle.kts
-          echo "App source extraction completed successfully."
+          test -f app/src
+
+          echo "App source extracted successfully."
+          ls -lah app
 
       - name: Verify Gradle Tasks
         shell: bash
