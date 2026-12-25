@@ -1,4 +1,4 @@
-name: Build Napster Next APK
+name: NapsterNext Debug APK Builder
 
 on:
   workflow_dispatch:
@@ -10,63 +10,98 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-debug:
+    name: Build and Verify Debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 120
 
     steps:
-      - name: Checkout source
+      - name: 1 - Checkout Project
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: 2 - Install Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Go
+      - name: 3 - Install Go
         uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
 
-      - name: Set up Android SDK
+      - name: 4 - Install Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK packages
+      - name: 5 - Accept SDK Licenses
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: 6 - Install Android Packages
         shell: bash
         run: |
           set -e
-          sdkmanager --licenses </dev/null
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;29.0.14206865"
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
+          sdkmanager --install "ndk;27.2.12479018"
 
-      - name: Set up Gradle
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: 7 - Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build Xray Android AAR
+      - name: 8 - Extract App Source
+        shell: bash
         run: |
-          chmod +x ./build_xray_android.sh
+          set -e
+          if [ -f app.zip ]; then
+            unzip -o app.zip -d .
+          fi
+
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -f build_xray_android.sh
+
+      - name: 9 - Verify Android Module
+        shell: bash
+        run: |
+          set -e
+          grep -q 'include(":app")' settings.gradle.kts
+          gradle --no-daemon :app:tasks --all
+
+      - name: 10 - Build Xray AAR
+        shell: bash
+        run: |
+          set -e
+          chmod +x build_xray_android.sh
           ./build_xray_android.sh
+          test -s app/libs/libv2ray.aar
 
-      - name: Build Debug APK
-        run: gradle --no-daemon clean assembleDebug
-
-      - name: Verify APK
+      - name: 11 - Build Debug APK
+        shell: bash
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/*.apk
+          set -e
+          gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK
+      - name: 12 - Verify APK
+        shell: bash
+        run: |
+          set -e
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" -type f | head -n 1)
+          test -n "$APK"
+          test -s "$APK"
+          echo "APK successfully created:"
+          ls -lh "$APK"
+
+      - name: 13 - Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: NapsterNext-debug-apk
+          name: NapsterNext-Debug-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
