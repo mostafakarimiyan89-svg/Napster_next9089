@@ -75,7 +75,7 @@ jobs:
 
           echo "Checking app module..."
           test -f app/build.gradle.kts
-          test -f app/src
+          test -d app/src
 
           echo "App source extracted successfully."
           ls -lah app
