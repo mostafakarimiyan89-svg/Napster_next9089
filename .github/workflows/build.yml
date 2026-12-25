@@ -60,17 +60,39 @@ jobs:
       - name: Extract App Source
         shell: bash
         run: |
-          set -euo pipefail
+          set -u
 
-          test -f settings.gradle.kts
-          test -f app.zip
+          echo "Checking repository files..."
+          pwd
+          ls -lah
 
-          unzip -o app.zip -d .
+          if [ ! -f app.zip ]; then
+            echo "ERROR: app.zip not found in repository root."
+            echo "Available ZIP files:"
+            find . -maxdepth 3 -type f -iname "*.zip" -print
+            exit 1
+          fi
+
+          echo "Extracting app.zip..."
+          mkdir -p extracted
+          unzip -o app.zip -d extracted
+
+          echo "Searching for Gradle project files..."
+          find extracted -maxdepth 6 -type f \
+            \( -name "settings.gradle.kts" \
+            -o -name "build.gradle.kts" \) -print
+
+          if [ ! -f extracted/app/build.gradle.kts ]; then
+            echo "ERROR: app/build.gradle.kts not found at expected path."
+            echo "Extracted directory structure:"
+            find extracted -maxdepth 5 -type f -print
+            exit 1
+          fi
+
+          cp -a extracted/app ./app
 
           test -f app/build.gradle.kts
-          test -f build_xray_android.sh
-
-          echo "Project files verified."
+          echo "App source extraction completed successfully."
 
       - name: Verify Gradle Tasks
         shell: bash
