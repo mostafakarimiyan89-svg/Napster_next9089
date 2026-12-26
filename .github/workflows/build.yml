@@ -57,28 +57,40 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      
       - name: Extract App Source
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP_FILE="app-fixed.zip"
+          ZIP_FILE="app-fixed-callbacks.zip"
 
+          echo "Checking ZIP file..."
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: app-fixed.zip not found"
-            ls -lah
+            echo "ERROR: $ZIP_FILE not found!"
+            ls -la
             exit 1
           fi
 
-          echo "Extracting $ZIP_FILE..."
+          echo "Checking ZIP contents..."
+          unzip -Z1 "$ZIP_FILE" > /tmp/zip-files.txt
+
+          if ! grep -Fxq "app/build.gradle.kts" /tmp/zip-files.txt; then
+            echo "ERROR: app/build.gradle.kts is missing inside ZIP!"
+            cat /tmp/zip-files.txt
+            exit 1
+          fi
+
+          echo "Extracting source..."
+          rm -rf app
           unzip -o "$ZIP_FILE" -d .
 
-          echo "Checking app module..."
+          echo "Verifying extracted files..."
           test -f app/build.gradle.kts
-          test -d app/src
+          test -d app/src/main
 
-          echo "App source extracted successfully."
-          ls -lah app
+          echo "ZIP extracted successfully!"
+
 
       - name: Verify Gradle Tasks
         shell: bash
